@@ -29,6 +29,8 @@ class MainActivity : AppCompatActivity() {
     private fun setOnClick(button : Button) {
         button.setOnClickListener {
             val intent = Intent(this, MainActivity2::class.java)
+
+            //Put the button text from the pressed button into the extras intent with name button_text.
             intent.putExtra("button_text", button.text.toString())
             startActivity(intent)
         }
