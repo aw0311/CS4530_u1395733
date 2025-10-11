@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.coursevieweditor.data.CourseEntity
 import com.example.coursevieweditor.viewmodel.CourseViewModel
 
 @Composable
@@ -22,8 +23,10 @@ fun CourseViewEditor(viewModel: CourseViewModel) {
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
 
-    val courseList = viewModel.courseList
+    val courseListState = viewModel.courseList.collectAsState()
+    val courseList = courseListState.value
     val editingIndex by viewModel.editingIndex.collectAsState()
+
     var expandedIndex by remember { mutableStateOf<Int?>(null) }
 
     Column(
@@ -96,9 +99,9 @@ fun CourseViewEditor(viewModel: CourseViewModel) {
                     .weight(1f)
                     .padding(top = 8.dp)
             ) {
-                itemsIndexed(courseList) { index, course ->
+                itemsIndexed(courseList) { index, course: CourseEntity ->
                     val isExpanded = expandedIndex == index
-                    val details = "Department: ${course.department}\nNumber: ${course.name}\nLocation: ${course.location}"
+                    val details = "Department: ${course.department}\nName: ${course.name}\nLocation: ${course.location}"
 
                     Row(
                         modifier = Modifier
@@ -112,7 +115,7 @@ fun CourseViewEditor(viewModel: CourseViewModel) {
                         // Edit Button
                         IconButton(
                             onClick = {
-                                viewModel.startEditing(index)
+                                viewModel.startEditing(index, course)
                                 department = course.department
                                 name = course.name
                                 location = course.location
@@ -135,14 +138,14 @@ fun CourseViewEditor(viewModel: CourseViewModel) {
                         ) {
                             Text(
                                 text = if (isExpanded) details else course.name,
-                                fontSize = if (isExpanded) 18.sp else 24.sp
+                                fontSize = if (isExpanded) 14.sp else 24.sp
                             )
                         }
 
                         // Delete Button
                         IconButton(
                             onClick = {
-                                viewModel.deleteCourse(index)
+                                viewModel.deleteCourse(course)
                                 if (expandedIndex == index) expandedIndex = null
                             }
                         ) {

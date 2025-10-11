@@ -1,40 +1,71 @@
 package com.example.coursevieweditor.viewmodel
 
-import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
-import com.example.coursevieweditor.model.Course
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.coursevieweditor.CourseApplication
+import com.example.coursevieweditor.data.CourseRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.example.coursevieweditor.data.CourseEntity
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
 
-class CourseViewModel : ViewModel() {
-    private val courseListState = mutableStateListOf<Course>()
-    val courseList: List<Course>  = courseListState
+class CourseViewModel(private val repo: CourseRepository) : ViewModel() {
+    val courseList: StateFlow<List<CourseEntity>> = repo.allCourses.stateIn(
+        scope = repo.scope,
+        started = SharingStarted.WhileSubscribed(),
+        initialValue = listOf()
+    )
 
-    private val editingTextState = MutableStateFlow<Int?>(null)
-    val editingIndex: StateFlow<Int?> = editingTextState
+    private val _editingIndex= MutableStateFlow<Int?>(null)
+    val editingIndex: StateFlow<Int?> = _editingIndex
+
+    private val _editingCourseId = MutableStateFlow<Int?>(null)
 
     fun addOrUpdateCourse(department: String, name: String, location: String) {
         if (department.isEmpty() || name.isEmpty() || location.isEmpty()) return
 
-        val newCourse = Course(department, name, location)
+        val course = CourseEntity(
+            id = _editingCourseId.value ?: 0,
+            department = department,
+            name = name,
+            location = location
+        )
 
-        val index = editingTextState.value
-        if (index != null) {
-            courseListState[index] = newCourse
-            editingTextState.value = null
+        if (_editingCourseId.value != null) {
+            repo.updateCourse(course)
         } else {
-            courseListState.add(newCourse)
+            repo.addCourse(course.copy(id = 0))
+        }
+
+        _editingIndex.value = null
+        _editingCourseId.value = null
+    }
+
+    fun startEditing(index: Int, course: CourseEntity) {
+        _editingIndex.value = index
+        _editingCourseId.value = course.id
+    }
+
+    fun deleteCourse(course: CourseEntity) {
+        repo.deleteCourse(course)
+
+        if (_editingCourseId.value == course.id) {
+            _editingIndex.value = null
+            _editingCourseId.value = null
         }
     }
+}
 
-    fun startEditing(index: Int) {
-        editingTextState.value = index
-    }
-
-    fun deleteCourse(index: Int) {
-        courseListState.removeAt(index)
-        if (editingTextState.value == index) {
-            editingTextState.value = null
+object CourseViewModelProvider {
+    val Factory = viewModelFactory {
+        initializer {
+            CourseViewModel(
+                (this[AndroidViewModelFactory.APPLICATION_KEY]
+                        as CourseApplication).courseRepository
+            )
         }
     }
 }
