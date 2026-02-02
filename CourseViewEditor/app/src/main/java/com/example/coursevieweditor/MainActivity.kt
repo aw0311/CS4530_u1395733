@@ -34,7 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.coursevieweditor.model.Course
-import com.example.coursevieweditor.ui.theme.CourseViewEditorTheme
+import com.example.coursevieweditor.ui.theme.ui.theme.
 import com.example.coursevieweditor.viewmodel.CourseViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 

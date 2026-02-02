@@ -1,4 +1,4 @@
-package com.example.coursevieweditor.ui.theme
+package com.example.drawingapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -53,6 +53,7 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.7.2")
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.ui.text.google.fonts)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
