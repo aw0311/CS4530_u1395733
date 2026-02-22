@@ -4,21 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,24 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.coursevieweditor.model.Course
-import com.example.coursevieweditor.ui.theme.ui.theme.
+import androidx.compose.material3.Card
 import com.example.coursevieweditor.viewmodel.CourseViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.coursevieweditor.room.CourseEntity
+import com.example.coursevieweditor.viewmodel.CourseViewModelProvider
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            CourseViewEditorTheme {
-                val vm:CourseViewModel = viewModel()
-                CourseUI(vm)
-            }
+            val vm:CourseViewModel by viewModels{ CourseViewModelProvider.Factory }
+            CourseUI(vm)
         }
     }
 }
@@ -56,8 +47,8 @@ fun CourseUI(courseVM: CourseViewModel) {
     var department by remember { mutableStateOf("") }
     var courseName by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-    var editingIndex by remember { mutableStateOf<Int?>(null) }
-    val courseList by courseVM.coursesReadOnly.collectAsState()
+    var editingCourse by remember { mutableStateOf<CourseEntity?>(null) }
+    val courseList by courseVM.courseList.collectAsState()
 
     Column(modifier = Modifier
         .fillMaxWidth()
@@ -84,12 +75,20 @@ fun CourseUI(courseVM: CourseViewModel) {
 
         Button(
             onClick = {
-                if (editingIndex != null) {
-                    val updatedCourse = Course(department, courseName, location)
-                    courseVM.updateCourse(editingIndex!!, updatedCourse)
-                    editingIndex = null
+                if (editingCourse != null) {
+                    val updated = editingCourse!!.copy(
+                        department = department,
+                        courseName = courseName,
+                        location = location
+                    )
+                    courseVM.updateCourse(updated)
+                    editingCourse = null
                 } else {
-                    val newCourse = Course(department, courseName, location)
+                    val newCourse = CourseEntity(
+                        department = department,
+                        courseName = courseName,
+                        location = location
+                    )
                     courseVM.addCourse(newCourse)
                 }
                 department = ""
@@ -97,52 +96,54 @@ fun CourseUI(courseVM: CourseViewModel) {
                 location = ""
             }
         ) {
-            Text(if (editingIndex != null) "Update Course" else "Add Course")
+            Text(if (editingCourse != null) "Update Course" else "Add Course")
         }
 
         Text("COURSES", fontSize = 30.sp)
 
         LazyColumn {
-            itemsIndexed(courseList) {index, course: Course ->
-                var isExpanded by remember { mutableStateOf(false) };
-                val details = "Department: ${course.department}\nName: ${course.courseName}\nLocation: ${course.location}"
-                Row(
+            items(courseList) { course ->
+
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(4.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(vertical = 4.dp)
                 ) {
-                    TextButton (
-                        onClick = {
-                            editingIndex = index
-                            department = course.department
-                            courseName = course.courseName
-                            location = course.location
-                        }
+                    Row(
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Edit")
-                    }
 
-                    TextButton (
-                        onClick = {
-                            isExpanded = !isExpanded
+                        Column {
+                            Text(course.courseName, fontSize = 18.sp)
+                            Text("Dept: ${course.department}")
+                            Text("Location: ${course.location}")
                         }
-                    ) {
-                        Text(
-                            text = if (isExpanded) details else course.courseName,
-                            fontSize = if (isExpanded) 14.sp else 24.sp
-                        )
-                    }
 
-                    TextButton (
-                        onClick = {
-                            courseVM.deleteCourse(course)
+                        Row {
+
+                            TextButton(
+                                onClick = {
+                                    editingCourse = course
+                                    department = course.department
+                                    courseName = course.courseName
+                                    location = course.location
+                                }
+                            ) {
+                                Text("Edit")
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    courseVM.deleteCourse(course)
+                                }
+                            ) {
+                                Text("Delete")
+                            }
                         }
-                    ) {
-                        Text("Delete")
                     }
                 }
             }
