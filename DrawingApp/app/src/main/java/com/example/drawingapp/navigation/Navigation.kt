@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.drawingapp.screens.DrawingScreen
+import com.example.drawingapp.screens.MainScreen
 import com.example.drawingapp.screens.SplashScreen
 import com.example.drawingapp.viewmodel.DrawingViewModel
 
@@ -15,6 +16,10 @@ fun AppNavHost(navController: NavHostController, drawVM: DrawingViewModel)
     {
         composable("splash") {
             SplashScreen(navController)
+        }
+
+        composable("main") {
+            MainScreen(navController, drawVM)
         }
 
         composable("drawing") {

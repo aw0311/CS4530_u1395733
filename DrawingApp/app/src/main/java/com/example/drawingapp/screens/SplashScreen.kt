@@ -33,7 +33,7 @@ fun SplashScreen(navController: NavHostController) {
     LaunchedEffect(Unit) {
         delay(5000)
         visible = false
-        navController.navigate("drawing")
+        navController.navigate("main")
     }
 
     Box(
@@ -73,7 +73,7 @@ fun SplashScreen(navController: NavHostController) {
         contentAlignment = Alignment.BottomCenter
     ) {
         Text(
-            text = "Created by: Rowan Murdock, Jack Umina, and Adam Wheeler",
+            text = "Created by: Adam Wheeler",
             fontSize = 14.sp,
             fontWeight = FontWeight.Light,
             color = Color.Black,

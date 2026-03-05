@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,14 +45,34 @@ import com.example.drawingapp.viewmodel.DrawingViewModel
 import com.github.skydoves.colorpicker.compose.ColorEnvelope
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import android.net.Uri
+import androidx.compose.ui.graphics.nativeCanvas
+
 
 @Composable
 fun DrawingScreen(navController: NavController, drawVM: DrawingViewModel) {
+    val context = LocalContext.current
+    var importedBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            val inputStream = context.contentResolver.openInputStream(it)
+            importedBitmap = BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
+        }
+    }
+
     var showColorPicker by remember { mutableStateOf(false) }
     val pen by drawVM.pen.collectAsState()
 
     Column {
-        DrawingCanvas(drawVM)
+        DrawingCanvas(drawVM, importedBitmap)
 
         Text("Brush Size: ${pen.size.toInt()}", modifier = Modifier
             .padding(bottom = 8.dp))
@@ -105,6 +126,70 @@ fun DrawingScreen(navController: NavController, drawVM: DrawingViewModel) {
                 }
             }
         }
+        var showSaveDialog by remember { mutableStateOf(false) }
+        var drawingName by remember { mutableStateOf("") }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Button(onClick = { showSaveDialog = true }) {
+                Text("Save")
+            }
+
+            Button(onClick = {
+                drawVM.shareDrawing(context, 1080, 1920)
+            }) {
+                Text("Share")
+            }
+
+            Button(onClick = {
+                galleryLauncher.launch("image/*")
+            }) {
+                Text("Import")
+            }
+
+            Button(onClick = {
+                navController.navigate("main")
+            }) {
+                Text("Gallery")
+            }
+        }
+        if (showSaveDialog) {
+            AlertDialog(
+                onDismissRequest = { showSaveDialog = false },
+                title = { Text("Save Drawing") },
+                text = {
+                    OutlinedTextField(
+                        value = drawingName,
+                        onValueChange = { drawingName = it },
+                        label = { Text("Drawing Name") },
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (drawingName.isNotBlank()) {
+                            drawVM.saveDrawing(drawingName)
+                            drawingName = ""
+                            showSaveDialog = false
+                        }
+                    }) {
+                        Text("Save")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        drawingName = ""
+                        showSaveDialog = false
+                    }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -134,7 +219,8 @@ fun ColorPickerDialog(viewModel: DrawingViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun DrawingCanvas(drawVM: DrawingViewModel) {
+fun DrawingCanvas(drawVM: DrawingViewModel, backgroundBitmap: android.graphics.Bitmap?) {
+
     val strokes by drawVM.strokes.collectAsState()
 
     Canvas(
@@ -152,6 +238,9 @@ fun DrawingCanvas(drawVM: DrawingViewModel) {
                 )
             }
     ) {
+        backgroundBitmap?.let {
+            drawContext.canvas.nativeCanvas.drawBitmap(it, 0f, 0f, null)
+        }
         strokes.forEach { stroke ->
             when (stroke.brushType) {
                 BrushType.LINE -> {
