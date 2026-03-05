@@ -64,6 +64,7 @@ fun DrawingScreen(navController: NavController, drawVM: DrawingViewModel) {
         uri?.let {
             val inputStream = context.contentResolver.openInputStream(it)
             importedBitmap = BitmapFactory.decodeStream(inputStream)
+            drawVM.setBackground(importedBitmap)
             inputStream?.close()
         }
     }
@@ -238,8 +239,13 @@ fun DrawingCanvas(drawVM: DrawingViewModel, backgroundBitmap: android.graphics.B
                 )
             }
     ) {
-        backgroundBitmap?.let {
-            drawContext.canvas.nativeCanvas.drawBitmap(it, 0f, 0f, null)
+        backgroundBitmap?.let { bitmap ->
+            drawContext.canvas.nativeCanvas.drawBitmap(
+                bitmap,
+                null,
+                android.graphics.RectF(0f, 0f, size.width, size.height),
+                null
+            )
         }
         strokes.forEach { stroke ->
             when (stroke.brushType) {

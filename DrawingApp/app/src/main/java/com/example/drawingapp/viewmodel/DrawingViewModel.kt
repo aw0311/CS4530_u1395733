@@ -53,6 +53,8 @@ class DrawingViewModel(private val repo: DrawingRepo): ViewModel() {
 
     private var currentPoints: List<Offset> = emptyList()
 
+    private var backgroundBitmap: Bitmap? = null
+
     fun setSize(newSize: Float) {
         _pen.value = _pen.value.copy(size = newSize)
     }
@@ -94,6 +96,10 @@ class DrawingViewModel(private val repo: DrawingRepo): ViewModel() {
         _strokes.value = emptyList()
     }
 
+    fun setBackground(bitmap: Bitmap?) {
+        backgroundBitmap = bitmap
+    }
+
     fun saveDrawing(name: String) {
         viewModelScope.launch {
 
@@ -127,7 +133,10 @@ class DrawingViewModel(private val repo: DrawingRepo): ViewModel() {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        canvas.drawColor(android.graphics.Color.WHITE)
+        backgroundBitmap?.let {
+            val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
+            canvas.drawBitmap(it, null, rect, null)
+        } ?: canvas.drawColor(android.graphics.Color.WHITE)
 
         for (stroke in _strokes.value) {
             val paint = Paint().apply {
